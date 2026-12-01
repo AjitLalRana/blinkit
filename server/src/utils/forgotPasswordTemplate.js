@@ -7,7 +7,9 @@ const forgotPasswordTemplate = ({ name, otp}) => {
             <span style="font-size: 24px; font-weight: bold; color: #333;">${otp}</span>
         </div>
         <p style="color: #555; font-size: 16px;">This OTP is valid for the next 15 minutes. If you did not request a password reset, please ignore this email.</p>
-        <p style="color: #555; font-size: 16px;">Best regards,<br>Your Company`
+        <p style="color: #555; font-size: 16px;">Best regards,<br>HOME DECOR </p>
+    </div>
+    `;
 }
 
 export default forgotPasswordTemplate;

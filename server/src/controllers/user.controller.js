@@ -275,11 +275,19 @@ const forgotPassword = async (req, res) => {
         user.forgot_password_otp = otp;
         user.forgot_password_expiry = new Date(otpExpiry);
         await user.save();
+        // await sendEmail({
+        //     to: email,
+        //     subject: "Password Reset OTP",
+        //     html: forgotPasswordTemplate({ name: user.name, otp })
+        // })
         await sendEmail({
             to: email,
             subject: "Password Reset OTP",
-            html: forgotPasswordTemplate({ name: user.name, otp })
-        })
+            html: forgotPasswordTemplate({
+                name: user.name,
+                otp,
+            }),
+        });
         return res.status(200).json({
             message: "OTP sent to email",
             error: false,

@@ -5,6 +5,10 @@ const categorySchema = new mongoose.Schema({
         type: String,
         default: ""
     },
+    public_id: {
+        type: String,
+        default: ""
+    },
     image: {
         type: String,
         default: ""

@@ -7,6 +7,7 @@ import morgan from 'morgan';
 import helmet from 'helmet';
 import userRoutes from './routes/user.route.js';
 import productRoutes from './routes/product.route.js';
+import adminRoutes from './routes/admin.routes.js';
 
 
 const app = express();
@@ -24,7 +25,7 @@ app.use(helmet({
 
 app.use('/api/user', userRoutes);
 app.use('/api/product', productRoutes);
-
+app.use('/api/admin', adminRoutes);
 
 
 export default app;

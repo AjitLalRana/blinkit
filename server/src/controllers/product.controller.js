@@ -1,5 +1,41 @@
 import ProductModel from '../models/product.model.js';
-import { uploadProductImagesToCloudinary } from '../utils/uploadToCloudinary.js';
+import { uploadProductImagesToCloudinary, uploadAvatarToCloudinary } from '../utils/uploadToCloudinary.js';
+
+import categoryModel from '../models/category.model.js';
+import subCategoryModel from '../models/subCategory.model.js';
+
+const addCategory = async (req, res) => {
+    try {
+        
+        const { name } = req.body;
+        const  image  = req.file;
+        if(!name || !image){
+            return res.status(400).json({ message: 'Name and image are required', error: true });
+        }
+        const uploadedImage = await uploadAvatarToCloudinary(image?.buffer);
+        
+        console.log(uploadedImage);
+        const newCategory = new categoryModel({
+            name : name,
+            public_id : uploadedImage?.public_id,
+            image : uploadedImage?.url
+        })
+        await newCategory.save();
+        res.status(201).json({ message: 'Category added successfully', success: true, data: newCategory });
+    }
+    catch (error) {
+        console.log(error);
+        res.status(500).json({ message: 'Error adding category', error: true, error });
+    }
+}
+const addSubCategory = async (req, res) => {
+    try {
+
+    }
+    catch (error) {
+        res.status(500).json({ message: 'Error adding sub-category', error: true, error });
+    }
+}
 
 const createProduct = async (req, res) => {
     try {
@@ -60,7 +96,7 @@ const getAllProducts = async (req, res) => {
             .sort({ createdAt: -1 })
             .limit(Number(limit))
             .skip(skip)
-            // .populate("category subCategory");
+        // .populate("category subCategory");
 
         return res.status(200).json({
             success: true,
@@ -125,9 +161,9 @@ const deleteProduct = async (req, res) => {
 
 const similarProducts = async (req, res) => {
     try {
-        const { id} = req.body;
+        const { id } = req.body;
         const product = await ProductModel.findById(id);
-        if(!product){
+        if (!product) {
             return res.status(404).json({
                 message: "Product not found",
                 error: true
@@ -137,7 +173,7 @@ const similarProducts = async (req, res) => {
         }
         const similarProducts = await ProductModel.find({
             catrgory: product.category,
-            _id: { $ne: id},
+            _id: { $ne: id },
             publish: true,
         }).limit(10);
         return res.status(200).json({
@@ -146,7 +182,7 @@ const similarProducts = async (req, res) => {
             data: similarProducts
         })
     }
-    catch (error){
+    catch (error) {
         return res.status(500).json({
             message: error.message,
             error: true
@@ -163,5 +199,7 @@ export {
     getProductDetails,
     updateProduct,
     deleteProduct,
-    similarProducts
+    similarProducts,
+    addCategory,
+    addSubCategory
 };
