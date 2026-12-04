@@ -30,9 +30,9 @@ const Login = () => {
         toast.success("Login successful!");
         dispatch(loadUser(response?.data?.data));
         console.log(user);
-        if(response?.data?.data?.role === "ADMIN"){
+        if (response?.data?.data?.role === "ADMIN") {
           navigate("/admin/dashboard");
-        }else{
+        } else {
           navigate("/");
         }
       }
@@ -52,7 +52,7 @@ const Login = () => {
             <img src={logo} alt="" className="w-30 h-30" />
             <h2 className="text-4xl font-bold mb-6 leading-tight">
               Welcome Back to{" "}
-              <span className="text-[rgb(var(--primary))]">ShopMate.</span>
+              <span className="text-[rgb(var(--primary))]">HomeDecor.</span>
             </h2>
             <p className="text-[rgb(var(--text-secondary))] mb-8 leading-relaxed">
               Discover curated essentials for your home. Log in to access your

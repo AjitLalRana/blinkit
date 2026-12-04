@@ -2,20 +2,24 @@ import { Navigate, Outlet } from "react-router-dom";
 import { useSelector } from "react-redux";
 
 const AdminRoute = () => {
-  const user = useSelector((state) => state?.userReducer?.user);
-  console.log(user)
+  const { user, isLoading } = useSelector((state) => state?.userReducer || {});
 
-  //  Not logged in
+  if (isLoading) {
+    return (
+      <div className="h-screen w-full flex items-center justify-center bg-[rgb(var(--background))]">
+        <div className="w-10 h-10 border-4 border-[rgb(var(--primary))] border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
   if (!user) {
-    return <Navigate to="/login" />;
+    return <Navigate to="/login" replace />;
   }
 
-  //  Not admin
   if (user?.role !== "ADMIN") {
-    return <Navigate to="/" />;
+    return <Navigate to="/" replace />;
   }
 
-  // Admin access allowed
   return <Outlet />;
 };
 

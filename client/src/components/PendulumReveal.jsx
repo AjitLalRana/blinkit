@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DECOR_THEMES } from "../config/decorThemes";
 
 /**
  * PendulumReveal
@@ -20,152 +21,7 @@ const FONT_CSS = `@import url('https://fonts.googleapis.com/css2?family=Anton&fa
 const DISPLAY = "'Anton', 'Impact', 'Arial Narrow', sans-serif";
 const UI = "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif";
 
-const THEMES = [
-  {
-    id: "new-arrivals",
-    tab: "New Arrivals",
-    dot: "#F1E4D0",
-    brand: ["HomeDecor", "new in"],
-    mark: "N",
-    cta: "Shop new arrivals",
-    answer: "ARRIVED.",
-    questions: ["SPACE FEELING EMPTY?", "READY FOR A REFRESH?"],
-    footer: "SEASONAL PIECES · HANDPICKED FOR MODERN HOMES",
-    url: "homedecor",
-    bg: "radial-gradient(120% 85% at 50% 38%, #F4E9D9 0%, #EBDCC7 65%, #E3D1B9 100%)",
-    ink: "#2A1810",
-    questionInk: "#B88C5D",
-    muted: "#9E7448",
-    ctaBg: "#A67C52",
-    ctaInk: "#FFFFFF",
-    tabsBg: "#2B2B2B",
-    tabInk: "#FFFFFF",
-    badgeBg: "#2A1E17",
-    badgeInk: "#F1E4D0",
-    string: "#111111",
-    shadow: "rgba(60,35,15,0.35)",
-  },
-  {
-    id: "living-room",
-    tab: "Living Room",
-    dot: "#C4A77D",
-    brand: ["HomeDecor", "living"],
-    mark: "L",
-    cta: "Shop living room",
-    answer: "COZY.",
-    questions: ["SOFA CORNER TOO BARE?", "NEED WARMER TEXTURES?"],
-    footer: "COFFEE TABLES · ACCENT CHAIRS · WOVEN THROWS",
-    url: "homedecor",
-    bg: "radial-gradient(90% 60% at 62% 48%, #2E2E2E 0%, #171717 58%, #0D0D0D 100%)",
-    ink: "#F4EEE6",
-    questionInk: "#6E6A64",
-    muted: "#9A938A",
-    ctaBg: "#C4A77D",
-    ctaInk: "#171717",
-    tabsBg: "rgba(255,255,255,0.08)",
-    tabInk: "#F4EEE6",
-    badgeBg: "#C4A77D",
-    badgeInk: "#171717",
-    string: "#CDC4AE",
-    shadow: "rgba(0,0,0,0.6)",
-  },
-  {
-    id: "bedroom",
-    tab: "Bedroom",
-    dot: "#FF7B47",
-    brand: ["HomeDecor", "bedroom"],
-    mark: "B",
-    cta: "Shop bedroom",
-    answer: "RESTFUL.",
-    questions: ["BEDDING FEELING FLAT?", "CRAVING CALMER NIGHTS?"],
-    footer: "ORGANIC LINEN · SOFT LIGHTING · SERENE LAYERS",
-    url: "homedecor",
-    bg: "radial-gradient(100% 70% at 50% 40%, #1B2D63 0%, #11214F 60%, #0A1535 100%)",
-    ink: "#FFFFFF",
-    questionInk: "#4B62A8",
-    muted: "#8BA0DE",
-    ctaBg: "#FF7B47",
-    ctaInk: "#0A1535",
-    tabsBg: "rgba(255,255,255,0.09)",
-    tabInk: "#FFFFFF",
-    badgeBg: "#FF7B47",
-    badgeInk: "#0A1535",
-    string: "#FF9A6B",
-    shadow: "rgba(0,0,0,0.5)",
-  },
-  {
-    id: "decor",
-    tab: "Decor",
-    dot: "#E8337F",
-    brand: ["HomeDecor", "decor"],
-    mark: "D",
-    cta: "Shop decor",
-    answer: "CURATED.",
-    questions: ["SHELVES LOOKING PLAIN?", "MISSING THE FINISHING TOUCH?"],
-    footer: "CERAMIC VASES · SCULPTURAL ACCENTS · WALL ART",
-    url: "homedecor",
-    bg: "radial-gradient(110% 80% at 50% 40%, #FFE6EE 0%, #FFD4E2 65%, #F8C0D2 100%)",
-    ink: "#55102F",
-    questionInk: "#D97B9F",
-    muted: "#B84C78",
-    ctaBg: "#D83474",
-    ctaInk: "#FFF5F8",
-    tabsBg: "#3A1224",
-    tabInk: "#FFFFFF",
-    badgeBg: "#D83474",
-    badgeInk: "#FFF5F8",
-    string: "#55102F",
-    shadow: "rgba(120,20,60,0.35)",
-  },
-  {
-    id: "kitchen",
-    tab: "Kitchen",
-    dot: "#C8F23A",
-    brand: ["HomeDecor", "kitchen"],
-    mark: "K",
-    cta: "Shop kitchen",
-    answer: "CRAFTED.",
-    questions: ["TABLE READY FOR GUESTS?", "UPGRADING DINNERWARE?"],
-    footer: "STONEWARE PLATES · SERVING BOARDS · GLASSWARE",
-    url: "homedecor",
-    bg: "radial-gradient(100% 70% at 50% 40%, #16301B 0%, #0D1F11 60%, #07130A 100%)",
-    ink: "#D6F763",
-    questionInk: "#3B6142",
-    muted: "#74A169",
-    ctaBg: "#C8F23A",
-    ctaInk: "#07130A",
-    tabsBg: "rgba(255,255,255,0.08)",
-    tabInk: "#E9F7C0",
-    badgeBg: "#C8F23A",
-    badgeInk: "#07130A",
-    string: "#C8F23A",
-    shadow: "rgba(0,0,0,0.55)",
-  },
-  {
-    id: "sale",
-    tab: "Sale",
-    dot: "#EF4444",
-    brand: ["HomeDecor", "sale"],
-    mark: "%",
-    cta: "Shop offers",
-    answer: "ON SALE.",
-    questions: ["WAITING FOR A SIGN?", "EYEING THAT PIECE ALL WEEK?"],
-    footer: "LIMITED SEASONAL MARKDOWNS · WHILE STOCK LASTS",
-    url: "homedecor",
-    bg: "radial-gradient(110% 80% at 50% 40%, #3E1512 0%, #240B09 62%, #150605 100%)",
-    ink: "#FFF1EB",
-    questionInk: "#8F4A43",
-    muted: "#D98A82",
-    ctaBg: "#EF4444",
-    ctaInk: "#FFFFFF",
-    tabsBg: "rgba(255,255,255,0.09)",
-    tabInk: "#FFE4DF",
-    badgeBg: "#EF4444",
-    badgeInk: "#FFFFFF",
-    string: "#FCA5A5",
-    shadow: "rgba(0,0,0,0.58)",
-  },
-];
+const THEMES = DECOR_THEMES;
 
 const SPEEDS = [
   { id: "calm", label: "Calm", period: 4.6 },
@@ -233,7 +89,9 @@ export default function PendulumReveal({
   autoPlay = true,
   initialTheme = 0,
   themes = THEMES,
+  selectedTab,
   className = "",
+  onTabSelect,
   onCtaClick,
 }) {
   const safeInitial = Math.min(Math.max(initialTheme, 0), themes.length - 1);
@@ -242,7 +100,17 @@ export default function PendulumReveal({
   const [speedIdx, setSpeedIdx] = useState(1);
   const [panelOpen, setPanelOpen] = useState(false);
 
-  const theme = themes[pos.t] || themes[0];
+  const pinnedIdx = selectedTab
+    ? themes.findIndex(
+        (item) =>
+          item.tab.toLowerCase() === selectedTab.toLowerCase() ||
+          item.id.toLowerCase() === selectedTab.toLowerCase()
+      )
+    : -1;
+  const activeIdx = pinnedIdx >= 0 ? pinnedIdx : pos.t;
+  const isLockedToTab = pinnedIdx >= 0;
+
+  const theme = themes[activeIdx] || themes[0];
   const question = theme.questions[pos.q % theme.questions.length];
 
   const sceneRef = useRef(null);
@@ -254,19 +122,30 @@ export default function PendulumReveal({
   const tabsRef = useRef(null);
 
   // latest values for the animation loop without restarting it
-  const live = useRef({ auto, period: SPEEDS[speedIdx].period, themes });
+  const live = useRef({
+    auto: auto && !isLockedToTab,
+    period: SPEEDS[speedIdx].period,
+    themes,
+    activeIdx,
+  });
   useEffect(() => {
-    live.current = { auto, period: SPEEDS[speedIdx].period, themes };
-  }, [auto, speedIdx, themes]);
+    live.current = {
+      auto: auto && !isLockedToTab,
+      period: SPEEDS[speedIdx].period,
+      themes,
+      activeIdx,
+    };
+  }, [auto, isLockedToTab, speedIdx, themes, activeIdx]);
 
   const advance = useCallback(() => {
     setPos((p) => {
       const list = live.current.themes;
-      const n = list[p.t]?.questions.length || 1;
-      if (p.q + 1 < n) return { t: p.t, q: p.q + 1 };
+      const idx = live.current.auto ? p.t : live.current.activeIdx;
+      const n = list[idx]?.questions.length || 1;
+      if (p.q + 1 < n) return { t: idx, q: p.q + 1 };
       return live.current.auto
-        ? { t: (p.t + 1) % list.length, q: 0 }
-        : { t: p.t, q: 0 };
+        ? { t: (idx + 1) % list.length, q: 0 }
+        : { t: idx, q: 0 };
     });
   }, []);
 
@@ -361,7 +240,7 @@ export default function PendulumReveal({
       left: el.offsetLeft - (bar.clientWidth - el.clientWidth) / 2,
       behavior: "smooth",
     });
-  }, [pos.t]);
+  }, [activeIdx]);
 
   const headline = {
     fontFamily: DISPLAY,
@@ -385,7 +264,7 @@ export default function PendulumReveal({
           key={t.id}
           aria-hidden
           className="absolute inset-0 transition-opacity duration-700"
-          style={{ background: t.bg, opacity: i === pos.t ? 1 : 0 }}
+          style={{ background: t.bg, opacity: i === activeIdx ? 1 : 0 }}
         />
       ))}
 
@@ -424,12 +303,12 @@ export default function PendulumReveal({
         <div
           ref={tabsRef}
           role="tablist"
-          aria-label="Pick a theme"
+          aria-label="Pick a subcategory"
           className="flex w-full sm:w-fit max-w-full gap-1 overflow-x-auto rounded-full p-1 sm:p-1.5 transition-colors duration-700 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           style={{ background: theme.tabsBg }}
         >
           {themes.map((t, i) => {
-            const active = i === pos.t;
+            const active = i === activeIdx;
             return (
               <button
                 key={t.id}
@@ -439,6 +318,7 @@ export default function PendulumReveal({
                 onClick={() => {
                   setAuto(false);
                   setPos({ t: i, q: 0 });
+                  onTabSelect?.(t);
                 }}
                 className="flex shrink-0 cursor-pointer items-center gap-1.5 sm:gap-2 rounded-full px-3 py-1.5 sm:px-3.5 sm:py-2 text-[12px] sm:text-[13px] font-semibold transition-colors duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 style={

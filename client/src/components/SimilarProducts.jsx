@@ -1,50 +1,98 @@
-import React, { useMemo } from 'react';
-import { useSelector } from 'react-redux';
-import { selectAllProducts } from '../store/reducres/productSlice';
+import { useEffect, useMemo, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
+import api from '../config/axios.config';
+import { selectAllProducts, setActiveSubCategory } from '../store/reducres/productSlice';
 import ProductCard from './ProductCard';
-import { RiH1 } from 'react-icons/ri';
+import {
+  getSimilarProducts,
+  getThemeByTab,
+  inferProductSubCategory,
+} from '../config/decorThemes';
+
+const DISPLAY = "'Anton', 'Impact', 'Arial Narrow', sans-serif";
 
 const SimilarProducts = ({ currentProduct }) => {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
   const allProducts = useSelector(selectAllProducts);
+  const [apiSimilar, setApiSimilar] = useState([]);
 
-  // Use useMemo to prevent re-filtering on every render unless products change
-  const similarItems = useMemo(() => {
-    if (!currentProduct || !allProducts) return [];
+  const roomLabel = inferProductSubCategory(currentProduct);
+  const theme = getThemeByTab(roomLabel);
 
-    return allProducts
-      .filter((item) => {
-        // 1. Must be in the same category
-        const hasCommonCategory = item.category?.some(catId => 
-          currentProduct.category?.includes(catId)
-        );
-        
-        // 2. Exclude the current product itself
-        const isNotCurrent = item._id !== currentProduct._id;
+  const localSimilar = useMemo(
+    () => getSimilarProducts(allProducts || [], currentProduct, 4),
+    [allProducts, currentProduct]
+  );
 
-        return hasCommonCategory && isNotCurrent;
+  useEffect(() => {
+    if (!currentProduct?._id || localSimilar.length > 0) return;
+    let active = true;
+    api
+      .get(`/product/similar/${currentProduct._id}`)
+      .then((res) => {
+        if (active && res?.data?.success && Array.isArray(res.data.data)) {
+          setApiSimilar(res.data.data.slice(0, 4));
+        }
       })
-      .slice(0, 4); // Show only the top 4 matches
-  }, [allProducts, currentProduct]);
+      .catch(() => {
+        // Ignore fallback API failure when local catalog is empty
+      });
+    return () => {
+      active = false;
+    };
+  }, [currentProduct?._id, localSimilar.length]);
 
-  if (similarItems.length === 0) return (<><h1>No similar product</h1></>);
+  const similarItems = localSimilar.length > 0 ? localSimilar : apiSimilar;
+
+  if (!currentProduct || similarItems.length === 0) {
+    return null;
+  }
+
+  const handleViewAll = () => {
+    dispatch(setActiveSubCategory(roomLabel));
+    navigate('/products');
+  };
 
   return (
-    <section className="py-12 px-4 max-w-7xl mx-auto">
-      <div className="flex items-center justify-between mb-8">
+    <section
+      className="rounded-[24px] sm:rounded-[32px] max-w-8xl p-5 sm:p-8 lg:p-10 shadow-[0_20px_50px_-18px_rgba(0,0,0,0.18)]"
+      style={{ background: theme.sectionBg }}
+    >
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-7">
         <div>
-          <h2 className="text-2xl font-bold text-[rgb(var(--text-primary))]">
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.15em] mb-2"
+            style={{ background: theme.badgeBg, color: theme.badgeInk }}
+          >
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{ background: theme.dot }}
+            />
+            {roomLabel} Picks
+          </span>
+          <h2
+            className="text-3xl sm:text-4xl uppercase tracking-tight"
+            style={{ fontFamily: DISPLAY, color: theme.ink }}
+          >
             Similar Essentials
           </h2>
-          <div className="h-1 w-12 bg-[rgb(var(--primary))] mt-2 rounded-full"></div>
         </div>
-        <button className="text-sm font-semibold text-[rgb(var(--primary))] hover:underline">
-          View All
+
+        <button
+          type="button"
+          onClick={handleViewAll}
+          className="cursor-pointer rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition-opacity hover:opacity-90"
+          style={{ background: theme.ctaBg, color: theme.ctaInk }}
+        >
+          View All {roomLabel}
         </button>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
         {similarItems.map((product) => (
-          <ProductCard key={product._id} product={product} />
+          <ProductCard key={product._id} product={product} theme={theme} />
         ))}
       </div>
     </section>

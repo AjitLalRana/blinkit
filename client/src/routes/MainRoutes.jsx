@@ -19,7 +19,11 @@ import ProductPreview from "../components/ProductPreview";
 import Support from "../pages/Support";
 
 import AdminRoute from "../components/AdminRoutes";
+import ProtectedRoute from "../components/ProtectedRoute";
 import AdminDashboard from "../pages/AdminDashboard";
+import AdminOverview from "../components/AdminOverview";
+import ManageOrders from "../components/ManageOrders";
+import ManageUsers from "../components/ManageUsers";
 import ManageCategories from "../components/ManageCategories";
 import ManageSubCategories from "../components/ManageSubCategories";
 import ManageProducts from "../components/ManageProducts";
@@ -42,30 +46,30 @@ const MainRoutes = () => {
       <Route path="/verify-otp" element={<OTPVerification />} />
       <Route path="/reset-password" element={<ResetPassword />} />
 
-      {/* ✅ Account (Nested Dashboard) */}
-      <Route path="/account" element={<Account />}>
-        <Route index element={<UserProfile />} /> {/* default */}
-        <Route path="profile" element={<UserProfile />} />
-        <Route path="cart" element={<Cart />} />
-        <Route path="orders" element={<Orders />} />
-        <Route path="wishlist" element={<Wishlist />} />
-        <Route path="addresses" element={<Addresses />} />
-        <Route path="payments" element={<Payments />} />
-        <Route path="settings" element={<Settings />} />
-
-        {/* future routes */}
-        {/* <Route path="addresses" element={<Addresses />} /> */}
-        {/* <Route path="payments" element={<Payments />} /> */}
+      {/* Protected Account (Nested Dashboard) */}
+      <Route element={<ProtectedRoute />}>
+        <Route path="/account" element={<Account />}>
+          <Route index element={<UserProfile />} />
+          <Route path="profile" element={<UserProfile />} />
+          <Route path="cart" element={<Cart />} />
+          <Route path="orders" element={<Orders />} />
+          <Route path="wishlist" element={<Wishlist />} />
+          <Route path="addresses" element={<Addresses />} />
+          <Route path="payments" element={<Payments />} />
+          <Route path="settings" element={<Settings />} />
+        </Route>
       </Route>
 
       {/* ✅ Admin Panel */}
       <Route path="/admin" element={<AdminRoute />}>
         <Route path="dashboard" element={<AdminDashboard />}>
-          <Route index element={<ManageProducts />} />
+          <Route index element={<AdminOverview />} />
+          <Route path="orders" element={<ManageOrders />} />
           <Route path="categories" element={<ManageCategories />} />
           <Route path="sub-categories" element={<ManageSubCategories />} />
           <Route path="products" element={<ManageProducts />} />
           <Route path="add-product" element={<AddProduct />} />
+          <Route path="users" element={<ManageUsers />} />
         </Route>
       </Route>
     </Routes>

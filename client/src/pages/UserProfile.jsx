@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   FiUser,
   FiMail,
@@ -7,64 +7,68 @@ import {
   FiCamera,
   FiCheckCircle,
   FiLogOut,
+  FiX,
 } from "react-icons/fi";
 import { useSelector, useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import api from "../config/axios.config";
 import { toast } from "react-toastify";
-import { loadUser, logoutUser } from "../store/reducres/userSlice";
+import { loadUser } from "../store/reducres/userSlice";
+import { performSecureLogout } from "../utils/accountActions";
 
-const UserProfile = ({ u, onUpdate }) => {
+const UserProfile = () => {
   const user = useSelector((state) => state?.userReducer?.user);
   const dispatch = useDispatch();
   const navigate = useNavigate();
+
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [pwModalOpen, setPwModalOpen] = useState(false);
+  const [pwForm, setPwForm] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+
   const [formData, setFormData] = useState({
     name: user?.name || "",
     email: user?.email || "",
     mobile: user?.mobile || "",
   });
-  console.log(user);
 
-  // Handle Input Changes
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  // Logic to handle avatar upload to Cloudinary (calls your uploadAvatar controller)
   const handleAvatarChange = async (e) => {
-    const file = e.target.files[0];
-    console.log(file);
+    const file = e.target.files?.[0];
     if (!file) return;
 
     setLoading(true);
-    const formData = new FormData();
-    formData.append("avatar", file);
+    const body = new FormData();
+    body.append("avatar", file);
     try {
-      const response = await api.post("/user/avatar", formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
+      const response = await api.post("/user/avatar", body, {
+        headers: { "Content-Type": "multipart/form-data" },
       });
-      console.log(response);
 
       if (response?.data?.url) {
-        toast.success("Avatar uploaded");
+        toast.success("Avatar updated");
         dispatch(loadUser({ ...user, avatar: response.data.url }));
       }
     } catch (error) {
       toast.error(
-        "Failed to upload avatar. Only JPEG, PNG, and GIF files are allowed.",
+        error?.response?.data?.message ||
+          "Failed to upload avatar. Only JPEG, PNG, and GIF files are allowed."
       );
-      console.error("Error uploading avatar:", error);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
-  const handleLogout = () => {
-    dispatch(logoutUser());
-    toast.success("Logout successfully!");
+  const handleLogout = async () => {
+    await performSecureLogout(dispatch);
+    toast.success("Logged out securely");
     navigate("/");
   };
 
@@ -72,190 +76,290 @@ const UserProfile = ({ u, onUpdate }) => {
     e.preventDefault();
     setLoading(true);
     try {
-      // const response = await api.put("/user/profile", formData);
-      // if (response?.data?.user) {
-      //   toast.success("Profile updated successfully!");
-      //   dispatch(loadUser(response.data.user));
-      //   setIsEditing(false);
-      //   if (onUpdate) onUpdate(response.data.user);
-      // }  
+      const response = await api.put("/user/update-user", {
+        name: formData.name,
+        mobile: formData.mobile,
+      });
+      if (response?.data?.success && response?.data?.data) {
+        toast.success("Profile updated successfully");
+        dispatch(loadUser(response.data.data));
+        setIsEditing(false);
+      }
     } catch (error) {
-      toast.error("Failed to update profile. Please try again.");
-      console.error("Error updating profile:", error);
+      toast.error(error?.response?.data?.message || "Failed to update profile");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    if (pwForm.newPassword !== pwForm.confirmPassword) {
+      toast.error("New passwords do not match");
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await api.post("/user/change-password", {
+        currentPassword: pwForm.currentPassword,
+        newPassword: pwForm.newPassword,
+      });
+      if (res?.data?.success) {
+        toast.success("Password updated! Please sign in again.");
+        setPwModalOpen(false);
+        setPwForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+        await performSecureLogout(dispatch);
+        navigate("/login");
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to change password");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const memberYear = user?.createdAt
+    ? new Date(user.createdAt).getFullYear()
+    : new Date().getFullYear();
+  const lastLoginText = user?.last_login_date
+    ? new Date(user.last_login_date).toLocaleDateString()
+    : "Today";
 
   return (
-    <>
-      <div className="max-w-4xl">
-        {loading && (
-          <div className="fixed inset-0 bg-black/20 backdrop-blur-sm flex items-center justify-center z-50">
-            <div className="w-10 h-10 border-4 border-white border-t-transparent rounded-full animate-spin"></div>
-          </div>
-        )}
+    <div className="space-y-6">
+      {loading && (
+        <div className="fixed inset-0 bg-black/25 backdrop-blur-sm flex items-center justify-center z-50">
+          <div className="w-10 h-10 border-4 border-white border-t-transparent rounded-full animate-spin" />
+        </div>
+      )}
 
-        <div className="bg-[rgb(var(--surface))] border border-[rgb(var(--border))] rounded-2xl overflow-hidden shadow-sm">
-          {/* Header/Cover Section */}
-          <div className="h-32 bg-[rgb(var(--accent-soft))] relative">
-            <div className="absolute -bottom-12 left-8 flex items-end gap-6">
-              <div className="relative group">
-                <div className="w-28 h-28 rounded-2xl border-4 border-[rgb(var(--surface))] bg-[rgb(var(--muted))] overflow-hidden shadow-md">
-                  {user?.avatar ? (
-                    <img
-                      src={user.avatar}
-                      alt="Profile"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-[rgb(var(--text-secondary))]">
-                      <FiUser size={40} />
-                    </div>
-                  )}
-                </div>
-                <label className="absolute bottom-2 right-2 p-2 bg-[rgb(var(--primary))] text-white rounded-lg cursor-pointer hover:bg-[rgb(var(--primary-hover))] transition-colors shadow-lg">
-                  <FiCamera size={16} />
-                  <input
-                    type="file"
-                    className="hidden"
-                    name="avatar"
-                    onChange={handleAvatarChange}
+      {/* Cover & Avatar Header */}
+      <div className="rounded-2xl overflow-hidden border border-[rgb(var(--border))]">
+        <div className="h-28 sm:h-32 bg-[rgb(var(--accent-soft))] relative">
+          <div className="absolute -bottom-12 left-6 sm:left-8 flex items-end gap-4 sm:gap-6">
+            <div className="relative group">
+              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl border-4 border-[rgb(var(--surface))] bg-[rgb(var(--muted))] overflow-hidden shadow-md">
+                {user?.avatar ? (
+                  <img
+                    src={user.avatar}
+                    alt="Profile"
+                    className="w-full h-full object-cover"
                   />
-                </label>
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-[rgb(var(--text-secondary))]">
+                    <FiUser size={36} />
+                  </div>
+                )}
               </div>
+              <label className="absolute bottom-1.5 right-1.5 p-2 bg-[rgb(var(--primary))] text-white rounded-lg cursor-pointer hover:bg-[rgb(var(--primary-hover))] transition-colors shadow-lg">
+                <FiCamera size={14} />
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/gif"
+                  className="hidden"
+                  name="avatar"
+                  onChange={handleAvatarChange}
+                />
+              </label>
+            </div>
 
-              <div className="mb-2">
-                <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">
-                  {user?.name}
-                </h1>
-                <p className="text-sm text-[rgb(var(--text-secondary))] flex items-center gap-1">
-                  Member since {new Date(user?.createdAt).getFullYear()} •
-                </p>
-                <span className="text-[rgb(var(--success))] font-medium ml-1 flex items-center gap-0.5">
-                  <FiCheckCircle size={12} /> {user?.status}
+            <div className="mb-1.5">
+              <h2 className="text-xl sm:text-2xl font-bold text-[rgb(var(--text-primary))]">
+                {user?.name}
+              </h2>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[rgb(var(--text-secondary))]">
+                <span>Member since {memberYear}</span>
+                <span className="text-[rgb(var(--success))] font-semibold inline-flex items-center gap-1">
+                  <FiCheckCircle size={12} /> {user?.status || "Active"}
                 </span>
               </div>
             </div>
           </div>
+        </div>
 
-          {/* Form Section */}
-          <div className="pt-20 px-8 pb-12">
-            <div className="flex justify-between items-center mb-8">
-              <h2 className="text-lg font-bold text-[rgb(var(--text-primary))] uppercase tracking-widest text-xs">
-                Account Details
-              </h2>
+        {/* Form Section */}
+        <div className="pt-18 px-5 sm:px-8 pb-8">
+          <div className="flex justify-between items-center mb-6">
+            <h3 className="font-bold text-[rgb(var(--text-secondary))] uppercase tracking-widest text-xs">
+              Account Details
+            </h3>
+            <button
+              type="button"
+              onClick={() => {
+                setFormData({
+                  name: user?.name || "",
+                  email: user?.email || "",
+                  mobile: user?.mobile || "",
+                });
+                setIsEditing(!isEditing);
+              }}
+              className="text-sm font-bold text-[rgb(var(--primary))] hover:underline cursor-pointer"
+            >
+              {isEditing ? "Cancel" : "Edit Profile"}
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-[rgb(var(--text-secondary))] uppercase tracking-wider">
+                Full Name
+              </label>
+              <div className="relative">
+                <FiUser className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[rgb(var(--text-secondary))]" />
+                <input
+                  type="text"
+                  name="name"
+                  required
+                  disabled={!isEditing}
+                  value={isEditing ? formData.name : user?.name || ""}
+                  onChange={handleChange}
+                  className="w-full bg-[rgb(var(--muted))] border border-[rgb(var(--border))] rounded-xl py-3 pl-10 pr-4 disabled:opacity-65 focus:ring-2 focus:ring-[rgb(var(--primary))/0.2] outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-[rgb(var(--text-secondary))] uppercase tracking-wider">
+                Email Address
+              </label>
+              <div className="relative">
+                <FiMail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[rgb(var(--text-secondary))]" />
+                <input
+                  type="email"
+                  name="email"
+                  disabled
+                  value={user?.email || ""}
+                  className="w-full bg-[rgb(var(--muted))] border border-[rgb(var(--border))] rounded-xl py-3 pl-10 pr-4 opacity-65 cursor-not-allowed"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-[rgb(var(--text-secondary))] uppercase tracking-wider">
+                Mobile Number
+              </label>
+              <div className="relative">
+                <FiPhone className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[rgb(var(--text-secondary))]" />
+                <input
+                  type="text"
+                  name="mobile"
+                  disabled={!isEditing}
+                  value={isEditing ? formData.mobile : user?.mobile || ""}
+                  onChange={handleChange}
+                  placeholder="Not set"
+                  className="w-full bg-[rgb(var(--muted))] border border-[rgb(var(--border))] rounded-xl py-3 pl-10 pr-4 disabled:opacity-65 focus:ring-2 focus:ring-[rgb(var(--primary))/0.2] outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-[rgb(var(--text-secondary))] uppercase tracking-wider">
+                Security
+              </label>
               <button
-                onClick={() => setIsEditing(!isEditing)}
-                className="text-sm font-bold text-[rgb(var(--primary))] hover:underline"
+                type="button"
+                onClick={() => setPwModalOpen(true)}
+                className="w-full flex items-center justify-between bg-[rgb(var(--muted))] border border-[rgb(var(--border))] rounded-xl py-3 px-4 text-sm font-medium hover:bg-[rgb(var(--accent-soft))] transition-colors cursor-pointer"
               >
-                {isEditing ? "Cancel" : "Edit Profile"}
+                <span className="flex items-center gap-2">
+                  <FiLock /> Change Password
+                </span>
+                <span className="text-[rgb(var(--primary))] text-xs font-bold">
+                  Update
+                </span>
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-[rgb(var(--text-secondary))] uppercase tracking-tighter">
-                  Full Name
-                </label>
-                <div className="relative">
-                  <FiUser className="absolute left-3 top-1/2 -translate-y-1/2 text-[rgb(var(--text-secondary))]" />
-                  <input
-                    type="text"
-                    name="name"
-                    disabled={!isEditing}
-                    value={formData.name}
-                    onChange={handleChange}
-                    className="w-full bg-[rgb(var(--muted))] border border-[rgb(var(--border))] rounded-xl py-3 pl-10 pr-4 disabled:opacity-60 focus:ring-2 focus:ring-[rgb(var(--primary))/0.2] outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-[rgb(var(--text-secondary))] uppercase tracking-tighter">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <FiMail className="absolute left-3 top-1/2 -translate-y-1/2 text-[rgb(var(--text-secondary))]" />
-                  <input
-                    type="email"
-                    name="email"
-                    disabled={!isEditing}
-                    value={formData.email}
-                    className="w-full bg-[rgb(var(--muted))] border border-[rgb(var(--border))] rounded-xl py-3 pl-10 pr-4 disabled:opacity-60"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-[rgb(var(--text-secondary))] uppercase tracking-tighter">
-                  Mobile Number
-                </label>
-                <div className="relative">
-                  <FiPhone className="absolute left-3 top-1/2 -translate-y-1/2 text-[rgb(var(--text-secondary))]" />
-                  <input
-                    type="text"
-                    name="mobile"
-                    disabled={!isEditing}
-                    value={formData.mobile}
-                    onChange={handleChange}
-                    placeholder="Not set"
-                    className="w-full bg-[rgb(var(--muted))] border border-[rgb(var(--border))] rounded-xl py-3 pl-10 pr-4 disabled:opacity-60"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-[rgb(var(--text-secondary))] uppercase tracking-tighter">
-                  Security
-                </label>
+            {isEditing && (
+              <div className="md:col-span-2 pt-2">
                 <button
-                  type="button"
-                  className="w-full flex items-center justify-between bg-[rgb(var(--muted))] border border-[rgb(var(--border))] rounded-xl py-3 px-4 text-sm font-medium hover:bg-[rgb(var(--accent-soft))] transition-colors"
+                  type="submit"
+                  className="bg-[rgb(var(--primary))] text-white px-8 py-3 rounded-xl font-bold hover:bg-[rgb(var(--primary-hover))] transition-all shadow-lg cursor-pointer"
                 >
-                  <span className="flex items-center gap-2">
-                    <FiLock /> Change Password
-                  </span>
-                  <span className="text-[rgb(var(--primary))] text-xs">
-                    Update
-                  </span>
+                  Save Changes
                 </button>
               </div>
+            )}
+          </form>
 
-              {isEditing && (
-                <div className="md:col-span-2 pt-4">
-                  <button
-                    type="submit"
-                    className="bg-[rgb(var(--primary))] text-white px-8 py-3 rounded-xl font-bold hover:bg-[rgb(var(--primary-hover))] transition-all shadow-lg shadow-[rgb(var(--primary))/0.2]"
-                  >
-                    Save Changes
-                  </button>
-                </div>
-              )}
-            </form>
-
-            {/* Danger Zone */}
-            <div className="mt-12 pt-8 border-t border-[rgb(var(--border))] flex justify-between items-center">
-              <div>
-                <p className="text-sm font-bold text-[rgb(var(--text-primary))]">
-                  Account Status
-                </p>
-                <p className="text-xs text-[rgb(var(--text-secondary))]">
-                  Last logged in:{" "}
-                  {new Date(user?.last_login_date).toLocaleDateString()}
-                </p>
-              </div>
-              <button
-                onClick={handleLogout}
-                className="flex items-center gap-2 text-[rgb(var(--danger))] font-bold text-sm hover:underline"
-              >
-                <FiLogOut /> Logout
-              </button>
+          {/* Session Footer */}
+          <div className="mt-10 pt-6 border-t border-[rgb(var(--border))] flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <p className="text-sm font-bold text-[rgb(var(--text-primary))]">
+                Account Security
+              </p>
+              <p className="text-xs text-[rgb(var(--text-secondary))]">
+                Last logged in: {lastLoginText}
+              </p>
             </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex items-center gap-2 text-[rgb(var(--danger))] font-bold text-sm hover:underline cursor-pointer"
+            >
+              <FiLogOut /> Logout
+            </button>
           </div>
         </div>
       </div>
-    </>
+
+      {/* Change Password Modal */}
+      {pwModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-2xl border border-[rgb(var(--border))] bg-[rgb(var(--surface))] p-6 shadow-2xl space-y-5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold">Update Password</h3>
+              <button
+                type="button"
+                onClick={() => setPwModalOpen(false)}
+                className="p-1.5 rounded-full hover:bg-[rgb(var(--muted))] cursor-pointer"
+              >
+                <FiX size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleChangePassword} className="space-y-4">
+              <input
+                type="password"
+                required
+                placeholder="Current Password"
+                value={pwForm.currentPassword}
+                onChange={(e) =>
+                  setPwForm({ ...pwForm, currentPassword: e.target.value })
+                }
+                className="w-full rounded-xl border border-[rgb(var(--border))] bg-[rgb(var(--muted))] px-4 py-3 text-sm outline-none"
+              />
+              <input
+                type="password"
+                required
+                placeholder="New Password (min 8 chars, letters & numbers)"
+                value={pwForm.newPassword}
+                onChange={(e) =>
+                  setPwForm({ ...pwForm, newPassword: e.target.value })
+                }
+                className="w-full rounded-xl border border-[rgb(var(--border))] bg-[rgb(var(--muted))] px-4 py-3 text-sm outline-none"
+              />
+              <input
+                type="password"
+                required
+                placeholder="Confirm New Password"
+                value={pwForm.confirmPassword}
+                onChange={(e) =>
+                  setPwForm({ ...pwForm, confirmPassword: e.target.value })
+                }
+                className="w-full rounded-xl border border-[rgb(var(--border))] bg-[rgb(var(--muted))] px-4 py-3 text-sm outline-none"
+              />
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-[rgb(var(--primary))] hover:bg-[rgb(var(--primary-hover))] py-3 text-sm font-bold text-white cursor-pointer"
+              >
+                Update Password
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
   );
 };
 

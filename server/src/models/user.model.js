@@ -12,7 +12,7 @@ const userSchema = new mongoose.Schema({
     },
     password: {
         type: String,
-        requiured: [true, "Password is required"],
+        required: [true, "Password is required"],
     },
     avatar: {
         type: String,
@@ -57,6 +57,31 @@ const userSchema = new mongoose.Schema({
             ref: "Order"
         }
     ],
+    wishlist: [
+        {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Product"
+        }
+    ],
+    paymentMethods: [
+        {
+            label: { type: String, default: "Personal Card" },
+            brand: { type: String, default: "Card" },
+            last4: { type: String, required: true },
+            expiryMonth: { type: String, required: true },
+            expiryYear: { type: String, required: true },
+            holderName: { type: String, default: "" },
+            tokenHash: { type: String, required: true },
+            isDefault: { type: Boolean, default: false },
+            createdAt: { type: Date, default: Date.now }
+        }
+    ],
+    preferences: {
+        darkMode: { type: Boolean, default: false },
+        orderAlerts: { type: Boolean, default: true },
+        promoEmails: { type: Boolean, default: false },
+        twoFactorAlert: { type: Boolean, default: true }
+    },
     forgot_password_otp: {
         type: String,
         default: null

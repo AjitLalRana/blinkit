@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import MainRoutes from "./routes/MainRoutes";
 import api from "./config/axios.config";
 import { ToastContainer } from "react-toastify";
@@ -6,8 +6,15 @@ import "react-toastify/dist/ReactToastify.css";
 import { useSelector, useDispatch } from "react-redux";
 import { loadUser } from "./store/reducres/userSlice";
 import { loadProducts, setLoading, setProductError } from './store/reducres/productSlice';
+import {
+  loadAddresses,
+  loadCart,
+  loadPaymentMethods,
+  loadWishlist,
+} from "./store/reducres/cartSlice";
+import { loadOrders } from "./store/reducres/orderSlice";
 
-// 🔹 Loader Component
+// Loader Component
 const Loader = () => {
   return (
     <div className="h-screen w-full flex items-center justify-center bg-[rgb(var(--background))]">
@@ -21,6 +28,15 @@ const App = () => {
   const { user, isLoading } = useSelector((state) => state?.userReducer);
 
   useEffect(() => {
+    const savedTheme = localStorage.getItem("theme");
+    if (savedTheme === "dark") {
+      document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+    }
+  }, []);
+
+  useEffect(() => {
     const fetchUser = async () => {
       try {
         const response = await api.get("user/user-profile", {
@@ -32,9 +48,8 @@ const App = () => {
         } else {
           dispatch(loadUser(null));
         }
-      } catch (error) {
-        dispatch(loadUser(null)); // important
-        console.log("Error fetching user:", error);
+      } catch {
+        dispatch(loadUser(null));
       }
     };
 
@@ -42,14 +57,44 @@ const App = () => {
   }, [dispatch]);
 
   useEffect(() => {
+    if (!user?._id) return;
+
+    const hydrateAccountData = async () => {
+      const [cartRes, wishRes, addrRes, payRes, orderRes] = await Promise.allSettled([
+        api.get("/account/cart"),
+        api.get("/account/wishlist"),
+        api.get("/account/address"),
+        api.get("/payment/methods"),
+        api.get("/order/my-orders"),
+      ]);
+
+      if (cartRes.status === "fulfilled" && cartRes.value?.data?.success) {
+        dispatch(loadCart(cartRes.value.data.data));
+      }
+      if (wishRes.status === "fulfilled" && wishRes.value?.data?.success) {
+        dispatch(loadWishlist(wishRes.value.data.data));
+      }
+      if (addrRes.status === "fulfilled" && addrRes.value?.data?.success) {
+        dispatch(loadAddresses(addrRes.value.data.data));
+      }
+      if (payRes.status === "fulfilled" && payRes.value?.data?.success) {
+        dispatch(loadPaymentMethods(payRes.value.data.data));
+      }
+      if (orderRes.status === "fulfilled" && orderRes.value?.data?.success) {
+        dispatch(loadOrders(orderRes.value.data.data));
+      }
+    };
+
+    hydrateAccountData();
+  }, [dispatch, user?._id]);
+
+  useEffect(() => {
     const fetchProducts = async () => {
       try {
-        dispatch(setLoading()); // Start loading state
-        
+        dispatch(setLoading());
         const response = await api.get("/product/get-products");
 
         if (response.data.success) {
-          // response.data.data refers to the array of products from our controller
           dispatch(loadProducts(response.data.data));
         }
       } catch (error) {
@@ -61,14 +106,13 @@ const App = () => {
     fetchProducts();
   }, [dispatch]);
 
-  // 🔥 Loader condition
   if (isLoading) {
     return <Loader />;
   }
 
   return (
     <div className="overflow-x-hidden">
-      <ToastContainer />
+      <ToastContainer position="bottom-right" />
       <main>
         <MainRoutes />
       </main>

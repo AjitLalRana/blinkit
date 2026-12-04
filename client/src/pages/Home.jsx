@@ -1,15 +1,34 @@
 import Header from '../components/Header'
 import Footer from '../components/Footer'
-import { useSelector } from 'react-redux'
+import { useDispatch, useSelector } from 'react-redux'
 import Products from './Products'
 import PendulumReveal from '../components/PendulumReveal'
+import {
+  selectActiveSubCategory,
+  selectIsSubCategoryPinned,
+  setActiveSubCategory,
+} from '../store/reducres/productSlice'
 
 const Home = () => {
+  const dispatch = useDispatch()
   const user = useSelector((state) => state?.userReducer?.user)
+  const activeSubCategory = useSelector(selectActiveSubCategory)
+  const isSubCategoryPinned = useSelector(selectIsSubCategoryPinned)
 
-  const handleHeroCta = () => {
+  const scrollToProducts = () => {
     const productsEl = document.getElementById('home-products')
     productsEl?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  const handleTabSelect = (theme) => {
+    dispatch(setActiveSubCategory(theme.tab))
+  }
+
+  const handleHeroCta = (theme) => {
+    if (theme?.tab) {
+      dispatch(setActiveSubCategory(theme.tab))
+    }
+    scrollToProducts()
   }
 
   return (
@@ -18,11 +37,15 @@ const Home = () => {
 
       <main className="flex-1 pt-[180px] md:pt-[122px]">
         <section className="max-w-7xl mx-auto px-3 pt-3 pb-4 sm:px-6 sm:pt-5 sm:pb-6 lg:px-8 lg:pt-6">
-          <PendulumReveal onCtaClick={handleHeroCta} />
+          <PendulumReveal
+            selectedTab={isSubCategoryPinned ? activeSubCategory : undefined}
+            onTabSelect={handleTabSelect}
+            onCtaClick={handleHeroCta}
+          />
         </section>
 
         {user?.name && (
-          <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-1">
+          <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pb-4">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[rgb(var(--border))] bg-[rgb(var(--surface))] px-5 py-3 shadow-sm">
               <p className="text-sm sm:text-base font-medium text-[rgb(var(--text-secondary))]">
                 Welcome back,{' '}
@@ -39,9 +62,9 @@ const Home = () => {
 
         <section
           id="home-products"
-          className="px-0 sm:px-2 pb-8 text-[16px] sm:text-xl font-semibold text-[rgb(var(--text-secondary))]"
+          className="max-w-8xl mx-auto px-3 sm:px-6 lg:px-8 pb-12"
         >
-          <Products />
+          <Products embedded />
         </section>
       </main>
 
